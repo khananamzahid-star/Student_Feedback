@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0e8e4;
+    --card: #f9f3f0;
+    --border: #e0d0ca;
+    --accent: #9e6b6b;
+    --accent2: #7a4f4f;
+    --text: #3a2a2a;
+    --muted: #9e8080;
+    --excellent: #6a9e7a;
+    --good: #6a7e9e;
+    --average: #c09a5a;
+    --poor: #c06060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 10% 0%, rgba(180,130,120,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(160,110,100,0.12) 0%, transparent 60%);
+  }
+
+  header {
+    text-align: center;
+    padding: 56px 20px 36px;
+  }
+
+  header .tag {
+    display: inline-block;
+    background: rgba(158,107,107,0.12);
+    border: 1px solid rgba(158,107,107,0.3);
+    color: var(--accent);
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+    color: #3a2a2a;
+  }
+
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 300;
+    letter-spacing: 0.3px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 640px) {
+    .container { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: 0 2px 16px rgba(120,80,70,0.06);
+  }
+
+  .card h2 {
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .field { margin-bottom: 18px; }
+
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 9px;
+    font-weight: 400;
+    letter-spacing: 0.2px;
+  }
+
+  .field label span {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(158,107,107,0.4);
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.25);
+  }
+
+  .predict-btn {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #9e6b6b, #7a4f4f);
+    color: #f9f3f0;
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(120,70,70,0.2);
+  }
+
+  .predict-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(120,70,70,0.3);
+  }
+
+  .predict-btn:active { transform: translateY(0); }
+
+  #results {
+    grid-column: 1 / -1;
+    display: none;
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .score-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 16px rgba(120,80,70,0.06);
+  }
+
+  .score-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background: radial-gradient(circle at 50% 0%, var(--score-color, #9e6b6b), transparent 70%);
+  }
+
+  .score-emoji { font-size: 44px; margin-bottom: 12px; }
+
+  .score-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--score-color, var(--accent));
+  }
+
+  .score-grade {
+    font-family: 'Jost', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 10px;
+    color: var(--score-color, var(--accent));
+  }
+
+  .score-bar-wrap {
+    margin: 22px auto 0;
+    max-width: 320px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .score-bar {
+    height: 100%;
+    border-radius: 8px;
+    background: var(--score-color, var(--accent));
+    width: 0%;
+    transition: width 1s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .interventions-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: 0 2px 16px rgba(120,80,70,0.06);
+  }
+
+  .interventions-card h3 {
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 16px;
+  }
+
+  .intervention-item {
+    background: rgba(158,107,107,0.05);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5a3a3a;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .intervention-item:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">📊 Performance Analytics</div>
+  <h1>Student Performance<br>Predictor</h1>
+  <p>Enter academic & behavioral data to predict outcomes and get smart interventions</p>
+</header>
+
+<div class="container">
+
+  <!-- Academic Card -->
+  <div class="card">
+    <h2>📖 Academic Data</h2>
+
+    <div class="field">
+      <label>Attendance Rate <span id="val-attendance">80%</span></label>
+      <input type="range" id="attendance" min="0" max="100" value="80" oninput="upd('attendance','%')">
+    </div>
+    <div class="field">
+      <label>Homework Completion <span id="val-homework">70%</span></label>
+      <input type="range" id="homework" min="0" max="100" value="70" oninput="upd('homework','%')">
+    </div>
+    <div class="field">
+      <label>Average Test Score <span id="val-test_scores">65</span></label>
+      <input type="range" id="test_scores" min="0" max="100" value="65" oninput="upd('test_scores','')">
+    </div>
+    <div class="field">
+      <label>Days Absent <span id="val-absences">5</span></label>
+      <input type="range" id="absences" min="0" max="60" value="5" oninput="upd('absences','')">
+    </div>
+  </div>
+
+  <!-- Behavioral Card -->
+  <div class="card">
+    <h2>🧠 Behavioral Data</h2>
+
+    <div class="field">
+      <label>Class Participation (0–10) <span id="val-participation">6</span></label>
+      <input type="range" id="participation" min="0" max="10" value="6" oninput="upd('participation','')">
+    </div>
+    <div class="field">
+      <label>Sleep Hours / Night <span id="val-sleep_hours">7</span></label>
+      <input type="range" id="sleep_hours" min="0" max="12" value="7" oninput="upd('sleep_hours','h')">
+    </div>
+    <div class="field">
+      <label>Study Hours / Week <span id="val-study_hours">8</span></label>
+      <input type="range" id="study_hours" min="0" max="40" value="8" oninput="upd('study_hours','h')">
+    </div>
+  </div>
+
+  <button class="predict-btn" onclick="predict()">⚡ Predict Performance</button>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="score-banner" id="score-banner">
+      <div class="score-emoji" id="res-emoji">🌟</div>
+      <div class="score-number" id="res-score">0</div>
+      <div class="score-grade" id="res-grade">—</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar" id="score-bar"></div>
+      </div>
+    </div>
+
+    <div class="interventions-card">
+      <h3>💡 Recommended Interventions</h3>
+      <div id="interventions-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Update the label next to each slider
+  function upd(id, suffix) {
+    document.getElementById("val-" + id).textContent =
+      document.getElementById(id).value + suffix;
+  }
+
+  // Color map
+  const colorMap = {
+    excellent: "#22c55e",
+    good:      "#3b82f6",
+    average:   "#f59e0b",
+    poor:      "#ef4444"
+  };
+
+  async function predict() {
+    // Collect all slider values
+    const data = {};
+    ["attendance","homework","test_scores","participation",
+     "sleep_hours","study_hours","absences"].forEach(id => {
+      data[id] = document.getElementById(id).value;
+    });
+
+    // Send to Flask
+    const res  = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    const r = await res.json();
+
+    // Show results section
+    const resultsDiv = document.getElementById("results");
+    resultsDiv.style.display = "block";
+
+    // Set color
+    const color = colorMap[r.color] || "#6c63ff";
+    document.getElementById("score-banner").style.setProperty("--score-color", color);
+
+    // Fill in score + grade
+    document.getElementById("res-emoji").textContent  = r.emoji;
+    document.getElementById("res-score").textContent  = r.score;
+    document.getElementById("res-grade").textContent  = r.grade;
+
+    // Animate the bar
+    const bar = document.getElementById("score-bar");
+    bar.style.background = color;
+    setTimeout(() => bar.style.width = r.score + "%", 50);
+
+    // Show interventions
+    const list = document.getElementById("interventions-list");
+    list.innerHTML = "";
+    r.interventions.forEach((tip, i) => {
+      const div = document.createElement("div");
+      div.className = "intervention-item";
+      div.style.animationDelay = (i * 0.08) + "s";
+      div.textContent = tip;
+      list.appendChild(div);
+    });
+
+    // Scroll to results
+    resultsDiv.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+</script>
+</body>
+</html>
